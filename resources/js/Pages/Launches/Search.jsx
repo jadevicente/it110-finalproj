@@ -97,7 +97,6 @@ export default function SearchPage({ auth, launches, query: initialQuery, userFa
                                     <LaunchCard 
                                         launch={launch} 
                                         isFavorited={userFavorites.includes(launch.id)}
-                                        commentCount={0}
                                     />
                                 </div>
                             ))}

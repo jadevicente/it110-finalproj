@@ -4,6 +4,7 @@ import { X, Rocket, Calendar, TrendingUp, Trash2, ExternalLink } from 'lucide-re
 import { format } from 'date-fns';
 import { router } from '@inertiajs/react';
 import axios from 'axios';
+import { isFutureDate } from '@/utils/dateUtils';
 
 export default function JourneyModal({ show, onClose, auth }) {
     const [favorites, setFavorites] = useState([]);
@@ -77,7 +78,7 @@ export default function JourneyModal({ show, onClose, auth }) {
 
     const isUpcoming = (date) => {
         if (!date) return false;
-        return new Date(date) > new Date();
+        return isFutureDate(date);
     };
 
     if (!auth?.user) return null;
@@ -193,11 +194,11 @@ export default function JourneyModal({ show, onClose, auth }) {
                                                         {/* Image */}
                                                         <div className="relative h-40 overflow-hidden">
                                                             <img 
-                                                                src={favorite.image_url || favorite.mission_patch || 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'}
+                                                                src="/images/spacex_launch.jpg"
                                                                 alt={favorite.launch_name}
                                                                 className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
                                                                 onError={(e) => {
-                                                                    e.target.src = 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400';
+                                                                    e.target.src = '/images/spacex_launch.jpg';
                                                                 }}
                                                             />
                                                             <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent" />

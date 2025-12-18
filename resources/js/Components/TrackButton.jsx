@@ -36,8 +36,8 @@ export default function TrackButton({ launch, isFavorited, auth }) {
                 launch_name: launch.name,
                 launch_date: launch.date_utc,
                 rocket_name: launch.rocket,
-                image_url: launch.links?.patch?.small || null,
-                mission_patch: launch.links?.patch?.large || null,
+                image_url: '/images/spacex_launch.jpg',
+                mission_patch: '/images/spacex_launch.jpg',
                 launchpad: launch.launchpad,
             }, {
                 preserveScroll: true,

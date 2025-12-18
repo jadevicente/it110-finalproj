@@ -1,175 +1,157 @@
-import React, { Fragment, useState } from 'react';
+import React, { Fragment, useEffect, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { X, Rocket, Calendar, TrendingUp } from 'lucide-react';
 import LaunchCard from '@/Components/LaunchCard';
+import LaunchDetailsPanel from '@/Components/LaunchDetailsPanel';
+import axios from 'axios';
+import { getCurrentDate, isFutureDate, isPastDate } from '@/utils/dateUtils';
 
 export default function AllLaunchesModal({ show, onClose, auth }) {
     const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming' or 'past'
+    const [allLaunches, setAllLaunches] = useState([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState(null);
 
-    // Placeholder data - will be replaced with API calls later
-    const placeholderUpcomingLaunches = [
-        {
-            id: 'upcoming-1',
-            name: 'Falcon 9 - Starlink Group 6-50',
-            date_utc: '2024-12-20T12:00:00Z',
-            upcoming: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Cape Canaveral Space Force Station',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
+    const [selectedLaunchId, setSelectedLaunchId] = useState(null);
+    const [launchDetails, setLaunchDetails] = useState(null);
+    const [isPanelOpen, setIsPanelOpen] = useState(false);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+    const [detailsError, setDetailsError] = useState(null);
+    const [isClosingPanel, setIsClosingPanel] = useState(false);
+
+    // Fetch real launches for the modal when opened
+    useEffect(() => {
+        if (!show) return;
+
+        const fetchLaunches = async () => {
+            try {
+                setIsLoading(true);
+                setError(null);
+
+                const response = await axios.get('/api/launches/all');
+                const launches = response.data || [];
+
+                // Basic sanity filter
+                const valid = launches.filter((l) => l && l.id);
+                setAllLaunches(valid);
+            } catch (e) {
+                console.error('Error fetching all launches for modal:', e);
+                setError('Failed to load launches. Please try again later.');
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchLaunches();
+    }, [show]);
+
+    // Refresh details when favorites change
+    useEffect(() => {
+        const handleRefresh = async (event) => {
+            const { launchId } = event.detail;
+            if (launchId === selectedLaunchId && isPanelOpen) {
+                try {
+                    const response = await axios.get(`/api/launches/${launchId}/details`);
+                    setLaunchDetails(response.data);
+                } catch (err) {
+                    console.error('Error refreshing launch details from modal:', err);
                 }
             }
-        },
-        {
-            id: 'upcoming-2',
-            name: 'Falcon Heavy - USSF-52',
-            date_utc: '2024-12-25T18:00:00Z',
-            upcoming: true,
-            rocket: 'Falcon Heavy',
-            launchpad: 'Kennedy Space Center',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
-        },
-        {
-            id: 'upcoming-3',
-            name: 'Falcon 9 - CRS-30',
-            date_utc: '2025-01-05T10:30:00Z',
-            upcoming: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Cape Canaveral Space Force Station',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
-        },
-        {
-            id: 'upcoming-4',
-            name: 'Falcon 9 - Starlink Group 7-15',
-            date_utc: '2025-01-12T14:00:00Z',
-            upcoming: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Vandenberg Space Force Base',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
-        },
-        {
-            id: 'upcoming-5',
-            name: 'Falcon 9 - Transporter-10',
-            date_utc: '2025-01-20T16:00:00Z',
-            upcoming: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Cape Canaveral Space Force Station',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
+        };
+
+        window.addEventListener('refreshLaunchDetails', handleRefresh);
+        return () => window.removeEventListener('refreshLaunchDetails', handleRefresh);
+    }, [selectedLaunchId, isPanelOpen]);
+
+    const handleLaunchCardClick = async (launchId) => {
+        if (!launchId) {
+            console.error('No launch ID provided');
+            return;
         }
-    ];
 
-    const placeholderPastLaunches = [
-        {
-            id: 'past-1',
-            name: 'Falcon 9 - Starlink Group 6-49',
-            date_utc: '2024-11-15T10:00:00Z',
-            upcoming: false,
-            success: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Cape Canaveral Space Force Station',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
+        try {
+            setDetailsError(null);
+            setIsClosingPanel(false);
+            setSelectedLaunchId(launchId);
+            setIsPanelOpen(true);
+            setIsLoadingDetails(true);
+
+            const response = await axios.get(`/api/launches/${launchId}/details`);
+
+            if (response.data && response.data.launch) {
+                setLaunchDetails(response.data);
+            } else {
+                throw new Error('Invalid response data');
             }
-        },
-        {
-            id: 'past-2',
-            name: 'Falcon Heavy - Psyche',
-            date_utc: '2024-10-13T14:19:00Z',
-            upcoming: false,
-            success: true,
-            rocket: 'Falcon Heavy',
-            launchpad: 'Kennedy Space Center',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
-        },
-        {
-            id: 'past-3',
-            name: 'Falcon 9 - CRS-29',
-            date_utc: '2024-09-30T12:00:00Z',
-            upcoming: false,
-            success: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Cape Canaveral Space Force Station',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
-        },
-        {
-            id: 'past-4',
-            name: 'Falcon 9 - Starlink Group 7-8',
-            date_utc: '2024-09-20T18:00:00Z',
-            upcoming: false,
-            success: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Vandenberg Space Force Base',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
-        },
-        {
-            id: 'past-5',
-            name: 'Falcon 9 - Transporter-9',
-            date_utc: '2024-09-10T14:00:00Z',
-            upcoming: false,
-            success: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Cape Canaveral Space Force Station',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
-        },
-        {
-            id: 'past-6',
-            name: 'Falcon 9 - Starlink Group 6-45',
-            date_utc: '2024-08-25T12:00:00Z',
-            upcoming: false,
-            success: true,
-            rocket: 'Falcon 9',
-            launchpad: 'Cape Canaveral Space Force Station',
-            links: {
-                patch: {
-                    small: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'
-                }
-            }
+        } catch (err) {
+            console.error('Error fetching launch details from modal:', err);
+            setDetailsError(err.message || 'Failed to load launch details');
+            setLaunchDetails(null);
+            setIsPanelOpen(false);
+            alert('Failed to load launch details. Please try again.');
+        } finally {
+            setIsLoadingDetails(false);
         }
-    ];
+    };
 
-    const currentLaunches = activeTab === 'upcoming' ? placeholderUpcomingLaunches : placeholderPastLaunches;
+    const handleClosePanel = () => {
+        setIsClosingPanel(true);
+        setTimeout(() => {
+            setIsPanelOpen(false);
+            setSelectedLaunchId(null);
+            setLaunchDetails(null);
+            setIsClosingPanel(false);
+        }, 300);
+    };
+
+    const now = getCurrentDate();
+    const upcomingLaunches = allLaunches
+        .filter((launch) => {
+            if (!launch) return false;
+            if (typeof launch.upcoming === 'boolean') {
+                return launch.upcoming;
+            }
+            if (!launch.date_utc) return false;
+            return isFutureDate(launch.date_utc);
+        })
+        // Ascending by date: nearest upcoming first
+        .sort((a, b) => {
+            const da = a.date_utc ? new Date(a.date_utc) : new Date(0);
+            const db = b.date_utc ? new Date(b.date_utc) : new Date(0);
+            return da - db;
+        });
+
+    const pastLaunches = allLaunches
+        .filter((launch) => {
+            if (!launch) return false;
+            if (typeof launch.upcoming === 'boolean') {
+                return !launch.upcoming;
+            }
+            if (!launch.date_utc) return false;
+            return isPastDate(launch.date_utc);
+        })
+        // Optional: most recent past first
+        .sort((a, b) => {
+            const da = a.date_utc ? new Date(a.date_utc) : new Date(0);
+            const db = b.date_utc ? new Date(b.date_utc) : new Date(0);
+            return db - da;
+        });
+
+    const currentLaunches = activeTab === 'upcoming' ? upcomingLaunches : pastLaunches;
 
     return (
+        <>
         <Transition show={show} as={Fragment} leave="duration-200">
             <Dialog
                 as="div"
                 className="fixed inset-0 z-50 overflow-y-auto"
-                onClose={onClose}
+                onClose={() => {
+                    if (isPanelOpen) {
+                        handleClosePanel();
+                    } else {
+                        onClose();
+                    }
+                }}
             >
                 <Transition.Child
                     as={Fragment}
@@ -230,7 +212,7 @@ export default function AllLaunchesModal({ show, onClose, auth }) {
                                     >
                                         <div className="flex items-center gap-2">
                                             <Calendar className="w-5 h-5" />
-                                            Upcoming ({placeholderUpcomingLaunches.length})
+                                            Upcoming ({upcomingLaunches.length})
                                         </div>
                                     </button>
                                     <button
@@ -243,7 +225,7 @@ export default function AllLaunchesModal({ show, onClose, auth }) {
                                     >
                                         <div className="flex items-center gap-2">
                                             <TrendingUp className="w-5 h-5" />
-                                            Past ({placeholderPastLaunches.length})
+                                            Past ({pastLaunches.length})
                                         </div>
                                     </button>
                                 </div>
@@ -251,7 +233,28 @@ export default function AllLaunchesModal({ show, onClose, auth }) {
 
                             {/* Content - Scrollable */}
                             <div className="px-8 py-6 overflow-y-auto max-h-[calc(90vh-300px)]">
-                                {currentLaunches && currentLaunches.length > 0 ? (
+                                {isLoading ? (
+                                    <div className="text-center py-12 animate-fade-in">
+                                        <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8 max-w-md mx-auto">
+                                            <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                                            <p className="text-gray-400 text-sm">
+                                                Loading launches...
+                                            </p>
+                                        </div>
+                                    </div>
+                                ) : error ? (
+                                    <div className="text-center py-12 animate-fade-in">
+                                        <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8 max-w-md mx-auto">
+                                            <Rocket className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                                            <h2 className="text-xl font-bold text-white mb-2">
+                                                Unable to load launches
+                                            </h2>
+                                            <p className="text-gray-400 text-sm">
+                                                {error}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ) : currentLaunches && currentLaunches.length > 0 ? (
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                         {currentLaunches.map((launch, index) => (
                                             <div
@@ -262,7 +265,7 @@ export default function AllLaunchesModal({ show, onClose, auth }) {
                                                 <LaunchCard 
                                                     launch={launch} 
                                                     isFavorited={false}
-                                                    commentCount={0}
+                                                    onClick={() => handleLaunchCardClick(launch.id)}
                                                 />
                                             </div>
                                         ))}
@@ -286,7 +289,40 @@ export default function AllLaunchesModal({ show, onClose, auth }) {
                         </Dialog.Panel>
                     </Transition.Child>
                 </div>
+
+                {/* Launch Details Side Panel (same behavior as in LaunchTimeline) */}
+                {isPanelOpen && (
+                    <>
+                        {isLoadingDetails ? (
+                            <div 
+                                className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] transition-opacity duration-300 ${
+                                    isClosingPanel ? 'opacity-0' : 'opacity-100'
+                                }`}
+                                onClick={handleClosePanel}
+                            >
+                                <div className={`fixed top-0 right-0 h-full w-full md:w-[600px] lg:w-[700px] bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 z-[70] shadow-2xl border-l border-white/10 flex items-center justify-center ${
+                                    isClosingPanel ? 'animate-slide-out-right' : 'animate-slide-in-right'
+                                }`}>
+                                    <div className="text-center animate-fade-in">
+                                        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                                        <p className="text-gray-400">Loading launch details...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : launchDetails ? (
+                            <LaunchDetailsPanel
+                                auth={auth}
+                                launch={launchDetails.launch}
+                                isFavorited={launchDetails.isFavorited}
+                                isOpen={isPanelOpen}
+                                isClosing={isClosingPanel}
+                                onClose={handleClosePanel}
+                            />
+                        ) : null}
+                    </>
+                )}
             </Dialog>
         </Transition>
+        </>
     );
 }

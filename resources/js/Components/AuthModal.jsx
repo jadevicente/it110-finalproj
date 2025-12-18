@@ -1,12 +1,15 @@
 import { Fragment, useEffect } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
-import { X, Rocket } from 'lucide-react';
+import { X, Rocket, ArrowLeft } from 'lucide-react';
 import { useForm } from '@inertiajs/react';
 import InputError from '@/Components/InputError';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode, canResetPassword = true }) {
     const isLogin = mode === 'login';
+    const isForgotPassword = mode === 'forgot-password';
+    const { props } = usePage();
+    const status = props.status;
     
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
@@ -24,24 +27,52 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
 
     const submit = (e) => {
         e.preventDefault();
-        post(isLogin ? route('login') : route('register'), {
-            preserveScroll: true,
-            preserveState: false, // Allow auth state to update
-            onSuccess: (page) => {
-                onClose();
-                // The page will automatically update with new auth data
-                // If we're redirected, Inertia will handle it
-            },
-            onError: (errors) => {
-                // Errors will be displayed in the form
-            },
-        });
+        if (isForgotPassword) {
+            post(route('password.email'), {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    // Status will be shown in the form
+                },
+                onError: (errors) => {
+                    // Errors will be displayed in the form
+                },
+            });
+        } else {
+            post(isLogin ? route('login') : route('register'), {
+                preserveScroll: true,
+                preserveState: false, // Allow auth state to update
+                onSuccess: (page) => {
+                    onClose();
+                    // The page will automatically update with new auth data
+                    // If we're redirected, Inertia will handle it
+                },
+                onError: (errors) => {
+                    // Errors will be displayed in the form
+                },
+            });
+        }
     };
 
     const handleSwitchMode = () => {
         reset();
         if (onSwitchMode) {
             onSwitchMode(isLogin ? 'register' : 'login');
+        }
+    };
+
+    const handleForgotPassword = (e) => {
+        e.preventDefault();
+        reset();
+        if (onSwitchMode) {
+            onSwitchMode('forgot-password');
+        }
+    };
+
+    const handleBackToLogin = () => {
+        reset();
+        if (onSwitchMode) {
+            onSwitchMode('login');
         }
     };
 
@@ -91,142 +122,210 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
                                     </div>
                                 </div>
                                 <Dialog.Title className="text-3xl font-bold text-white mb-2">
-                                    {isLogin ? 'Welcome Back' : 'Start Your Journey'}
+                                    {isForgotPassword 
+                                        ? 'Reset Password' 
+                                        : isLogin 
+                                            ? 'Welcome Back' 
+                                            : 'Start Your Journey'}
                                 </Dialog.Title>
                                 <p className="text-gray-400 text-sm">
-                                    {isLogin 
-                                        ? 'Sign in to continue tracking missions' 
-                                        : 'Join the community and track your favorite launches'}
+                                    {isForgotPassword
+                                        ? 'Enter your email and we\'ll send you a reset link'
+                                        : isLogin 
+                                            ? 'Sign in to continue tracking missions' 
+                                            : 'Join the community and track your favorite launches'}
                                 </p>
                             </div>
 
                             {/* Form */}
                             <form onSubmit={submit} className="px-8 py-6">
-                                {!isLogin && (
-                                    <div className="mb-4">
-                                        <label htmlFor="name" className="block font-medium text-sm text-gray-300 mb-1">
-                                        Name
-                                    </label>
-                                        <input
-                                            id="name"
-                                            name="name"
-                                            type="text"
-                                            value={data.name}
-                                            className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                            autoComplete="name"
-                                            onChange={(e) => setData('name', e.target.value)}
-                                            required
-                                        />
-                                        <InputError message={errors.name} className="mt-2" />
-                                    </div>
-                                )}
+                                {isForgotPassword && (
+                                    <>
+                                        <div className="mb-4 text-sm text-gray-400">
+                                            Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.
+                                        </div>
 
-                                <div className={!isLogin ? 'mb-4' : 'mb-4'}>
-                                    <label htmlFor="email" className="block font-medium text-sm text-gray-300 mb-1">
-                                        Email
-                                    </label>
-                                    <input
-                                        id="email"
-                                        type="email"
-                                        name="email"
-                                        value={data.email}
-                                        className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                        autoComplete={isLogin ? 'username' : 'email'}
-                                        onChange={(e) => setData('email', e.target.value)}
-                                        required
-                                        autoFocus={isLogin}
-                                    />
-                                    <InputError message={errors.email} className="mt-2" />
-                                </div>
-
-                                <div className="mb-4">
-                                    <label htmlFor="password" className="block font-medium text-sm text-gray-300 mb-1">
-                                        Password
-                                    </label>
-                                    <input
-                                        id="password"
-                                        type="password"
-                                        name="password"
-                                        value={data.password}
-                                        className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                        autoComplete={isLogin ? 'current-password' : 'new-password'}
-                                        onChange={(e) => setData('password', e.target.value)}
-                                        required
-                                    />
-                                    <InputError message={errors.password} className="mt-2" />
-                                </div>
-
-                                {!isLogin && (
-                                    <div className="mb-4">
-                                        <label htmlFor="password_confirmation" className="block font-medium text-sm text-gray-300 mb-1">
-                                            Confirm Password
-                                        </label>
-                                        <input
-                                            id="password_confirmation"
-                                            type="password"
-                                            name="password_confirmation"
-                                            value={data.password_confirmation}
-                                            className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                            autoComplete="new-password"
-                                            onChange={(e) => setData('password_confirmation', e.target.value)}
-                                            required
-                                        />
-                                        <InputError message={errors.password_confirmation} className="mt-2" />
-                                    </div>
-                                )}
-
-                                {isLogin && (
-                                    <div className="flex items-center justify-between mb-6">
-                                        <label className="flex items-center cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                name="remember"
-                                                checked={data.remember}
-                                                onChange={(e) => setData('remember', e.target.checked)}
-                                                className="rounded border-white/20 bg-white/5 text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-offset-transparent"
-                                            />
-                                            <span className="ms-2 text-sm text-gray-400">Remember me</span>
-                                        </label>
-                                        {canResetPassword && (
-                                            <Link
-                                                href={route('password.request')}
-                                                className="text-sm text-blue-400 hover:text-blue-300 transition"
-                                                onClick={onClose}
-                                            >
-                                                Forgot password?
-                                            </Link>
+                                        {status && (
+                                            <div className="mb-4 font-medium text-sm text-green-400 bg-green-500/10 border border-green-500/20 rounded-lg px-4 py-3">
+                                                {status}
+                                            </div>
                                         )}
-                                    </div>
+
+                                        <div className="mb-4">
+                                            <label htmlFor="forgot-email" className="block font-medium text-sm text-gray-300 mb-1">
+                                                Email
+                                            </label>
+                                            <input
+                                                id="forgot-email"
+                                                type="email"
+                                                name="email"
+                                                value={data.email}
+                                                className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                autoComplete="email"
+                                                onChange={(e) => setData('email', e.target.value)}
+                                                required
+                                                autoFocus
+                                            />
+                                            <InputError message={errors.email} className="mt-2" />
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                        >
+                                            {processing ? (
+                                                <>
+                                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                                    Sending...
+                                                </>
+                                            ) : (
+                                                'Email Password Reset Link'
+                                            )}
+                                        </button>
+
+                                        <div className="mt-6 text-center">
+                                            <button
+                                                type="button"
+                                                onClick={handleBackToLogin}
+                                                className="text-sm text-blue-400 hover:text-blue-300 transition flex items-center justify-center gap-2 mx-auto"
+                                            >
+                                                <ArrowLeft className="w-4 h-4" />
+                                                Back to login
+                                            </button>
+                                        </div>
+                                    </>
                                 )}
 
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                >
-                                    {processing ? (
-                                        <>
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                            {isLogin ? 'Signing in...' : 'Creating account...'}
-                                        </>
-                                    ) : (
-                                        isLogin ? 'Sign In' : 'Create Account'
-                                    )}
-                                </button>
+                                {!isForgotPassword && (
+                                    <>
+                                        {!isLogin && (
+                                            <div className="mb-4">
+                                                <label htmlFor="name" className="block font-medium text-sm text-gray-300 mb-1">
+                                                    Name
+                                                </label>
+                                                <input
+                                                    id="name"
+                                                    name="name"
+                                                    type="text"
+                                                    value={data.name}
+                                                    className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                    autoComplete="name"
+                                                    onChange={(e) => setData('name', e.target.value)}
+                                                    required
+                                                />
+                                                <InputError message={errors.name} className="mt-2" />
+                                            </div>
+                                        )}
 
-                                {/* Switch Mode */}
-                                <div className="mt-6 text-center">
-                                    <p className="text-sm text-gray-400">
-                                        {isLogin ? "Don't have an account? " : 'Already have an account? '}
+                                        <div className={!isLogin ? 'mb-4' : 'mb-4'}>
+                                            <label htmlFor="email" className="block font-medium text-sm text-gray-300 mb-1">
+                                                Email
+                                            </label>
+                                            <input
+                                                id="email"
+                                                type="email"
+                                                name="email"
+                                                value={data.email}
+                                                className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                autoComplete={isLogin ? 'username' : 'email'}
+                                                onChange={(e) => setData('email', e.target.value)}
+                                                required
+                                                autoFocus={isLogin}
+                                            />
+                                            <InputError message={errors.email} className="mt-2" />
+                                        </div>
+
+                                        <div className="mb-4">
+                                            <label htmlFor="password" className="block font-medium text-sm text-gray-300 mb-1">
+                                                Password
+                                            </label>
+                                            <input
+                                                id="password"
+                                                type="password"
+                                                name="password"
+                                                value={data.password}
+                                                className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                autoComplete={isLogin ? 'current-password' : 'new-password'}
+                                                onChange={(e) => setData('password', e.target.value)}
+                                                required
+                                            />
+                                            <InputError message={errors.password} className="mt-2" />
+                                        </div>
+
+                                        {!isLogin && (
+                                            <div className="mb-4">
+                                                <label htmlFor="password_confirmation" className="block font-medium text-sm text-gray-300 mb-1">
+                                                    Confirm Password
+                                                </label>
+                                                <input
+                                                    id="password_confirmation"
+                                                    type="password"
+                                                    name="password_confirmation"
+                                                    value={data.password_confirmation}
+                                                    className="mt-1 block w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                    autoComplete="new-password"
+                                                    onChange={(e) => setData('password_confirmation', e.target.value)}
+                                                    required
+                                                />
+                                                <InputError message={errors.password_confirmation} className="mt-2" />
+                                            </div>
+                                        )}
+
+                                        {isLogin && (
+                                            <div className="flex items-center justify-between mb-6">
+                                                <label className="flex items-center cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        name="remember"
+                                                        checked={data.remember}
+                                                        onChange={(e) => setData('remember', e.target.checked)}
+                                                        className="rounded border-white/20 bg-white/5 text-blue-600 focus:ring-blue-500 focus:ring-offset-0 focus:ring-offset-transparent"
+                                                    />
+                                                    <span className="ms-2 text-sm text-gray-400">Remember me</span>
+                                                </label>
+                                                {canResetPassword && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleForgotPassword}
+                                                        className="text-sm text-blue-400 hover:text-blue-300 transition"
+                                                    >
+                                                        Forgot password?
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+
                                         <button
-                                            type="button"
-                                            onClick={handleSwitchMode}
-                                            className="text-blue-400 hover:text-blue-300 font-semibold transition"
+                                            type="submit"
+                                            disabled={processing}
+                                            className="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                         >
-                                            {isLogin ? 'Sign up' : 'Sign in'}
+                                            {processing ? (
+                                                <>
+                                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                                    {isLogin ? 'Signing in...' : 'Creating account...'}
+                                                </>
+                                            ) : (
+                                                isLogin ? 'Sign In' : 'Create Account'
+                                            )}
                                         </button>
-                                    </p>
-                                </div>
+
+                                        {/* Switch Mode */}
+                                        <div className="mt-6 text-center">
+                                            <p className="text-sm text-gray-400">
+                                                {isLogin ? "Don't have an account? " : 'Already have an account? '}
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSwitchMode}
+                                                    className="text-blue-400 hover:text-blue-300 font-semibold transition"
+                                                >
+                                                    {isLogin ? 'Sign up' : 'Sign in'}
+                                                </button>
+                                            </p>
+                                        </div>
+                                    </>
+                                )}
                             </form>
                         </Dialog.Panel>
                     </Transition.Child>

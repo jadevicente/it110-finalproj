@@ -1,24 +1,42 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { getCurrentDate } from '@/utils/dateUtils';
 
 export default function CountdownTimer({ targetDate }) {
-    const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+    const mountTimeRef = useRef(Date.now());
+    const initialDifferenceRef = useRef(null);
+    
+    // Calculate initial difference once on mount
+    if (initialDifferenceRef.current === null) {
+        const referenceDate = getCurrentDate();
+        initialDifferenceRef.current = +new Date(targetDate) - +referenceDate;
+    }
 
     function calculateTimeLeft() {
-        const difference = +new Date(targetDate) - +new Date();
+        // Calculate elapsed time since component mounted (in milliseconds)
+        const elapsed = Date.now() - mountTimeRef.current;
         
-        if (difference > 0) {
+        // Subtract elapsed time from initial difference
+        const remaining = initialDifferenceRef.current - elapsed;
+        
+        if (remaining > 0) {
             return {
-                days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-                hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-                minutes: Math.floor((difference / 1000 / 60) % 60),
-                seconds: Math.floor((difference / 1000) % 60),
+                days: Math.floor(remaining / (1000 * 60 * 60 * 24)),
+                hours: Math.floor((remaining / (1000 * 60 * 60)) % 24),
+                minutes: Math.floor((remaining / 1000 / 60) % 60),
+                seconds: Math.floor((remaining / 1000) % 60),
             };
         }
         
         return { days: 0, hours: 0, minutes: 0, seconds: 0 };
     }
 
+    const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+
     useEffect(() => {
+        // Update immediately on mount
+        setTimeLeft(calculateTimeLeft());
+        
+        // Then update every second
         const timer = setInterval(() => {
             setTimeLeft(calculateTimeLeft());
         }, 1000);

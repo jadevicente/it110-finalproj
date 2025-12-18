@@ -1,19 +1,18 @@
 import { Head, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
-import CountdownTimer from '@/Components/CountdownTimer';
 import LaunchTimeline from '@/Components/LaunchTimeline';
 import AuthModal from '@/Components/AuthModal';
 import AllLaunchesModal from '@/Components/AllLaunchesModal';
 import Effects from '@/Components/effects';
 import SpaceXRockets from '@/Components/SpaceXRockets';
 import Preloader from '@/Components/Preload';
-import { Rocket, Users, TrendingUp, Calendar } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 
 export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
     const [authModalOpen, setAuthModalOpen] = useState(false);
-    const [authMode, setAuthMode] = useState('login'); // 'login' or 'register'
+    const [authMode, setAuthMode] = useState('login'); // 'login', 'register', or 'forgot-password'
     const [allLaunchesModalOpen, setAllLaunchesModalOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -76,7 +75,7 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
                 {/* Background gradient */}
                 <div className="absolute inset-0 bg-gradient-to-b from-blue-900/20 to-transparent" />
                 
-                <div className="relative max-w-7xl mx-auto text-center z-10 animate-fade-in-up">
+                <div className="relative max-w-7xl mx-auto text-center z-30 animate-fade-in-up">
                     <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold text-white mb-6">
                         YOUR JOURNEY TO THE
                         <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600 animate-pulse-slow">
@@ -87,34 +86,6 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
                     <p className="text-lg sm:text-xl text-gray-300 mb-8 max-w-3xl mx-auto">
                         Track every mission. Join the community. Never miss a moment of humanity's greatest adventure.
                     </p>
-
-                    {/* Dynamic Stats */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12 max-w-4xl mx-auto">
-                        <StatCard 
-                            label="Launches This Year"
-                            value={stats.total_launches || 0}
-                            icon={<Rocket className="w-6 h-6" />}
-                            delay="0.1s"
-                        />
-                        <StatCard 
-                            label="Community Members"
-                            value={stats.total_members || 0}
-                            icon={<Users className="w-6 h-6" />}
-                            delay="0.2s"
-                        />
-                        <StatCard 
-                            label="Missions Tracked"
-                            value={stats.total_tracked || 0}
-                            icon={<TrendingUp className="w-6 h-6" />}
-                            delay="0.3s"
-                        />
-                        <StatCard 
-                            label="Upcoming Launches"
-                            value={stats.upcoming_launches || 0}
-                            icon={<Calendar className="w-6 h-6" />}
-                            delay="0.4s"
-                        />
-                    </div>
 
                     {/* CTA Buttons */}
                     {!auth.user && (
@@ -130,6 +101,61 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
                 </div>
             </section>
 
+            {/* Explore History Section */}
+            <section className="relative z-30 py-20 px-4 animate-fade-in">
+                <div className="relative max-w-6xl mx-auto bg-slate-900/70 backdrop-blur-xl border border-white/10 rounded-3xl px-6 sm:px-10 py-12 shadow-2xl shadow-blue-500/20">
+                    <div className="grid gap-10 md:grid-cols-2 items-center">
+                        {/* Text content (left) */}
+                        <div className="text-center md:text-left">
+                            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
+                                Explore SpaceX&rsquo;s launch history
+                            </h2>
+                            <p className="text-gray-400 text-sm sm:text-base max-w-xl md:max-w-none mx-auto md:mx-0 mb-8">
+                                Dive into past missions, understand the journey so far, and see how each launch has brought us closer to the stars.
+                            </p>
+                            <button
+                                onClick={() => {
+                                    const element = document.getElementById('upcoming-launches-section');
+                                    if (element) {
+                                        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    }
+                                }}
+                                className="px-8 py-3 bg-white/10 hover:bg-white/20 text-blue-400 rounded-full font-semibold border border-white/20 transition hover:scale-105"
+                            >
+                                Scroll through launches
+                            </button>
+                        </div>
+
+                        {/* Rocket launch image (right) */}
+                        <div className="relative h-64 sm:h-80 md:h-full rounded-2xl overflow-hidden border border-white/10">
+                            <img
+                                src="/images/spacex.jpg"
+                                alt="Rocket launch into space"
+                                className="w-full h-full object-cover transform hover:scale-110 transition-transform duration-700"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Total Launches Section */}
+            <section className="relative z-30 min-h-screen flex items-center justify-center px-4 animate-fade-in">
+                <div className="max-w-6xl mx-auto text-center">
+                    <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-gray-300 mb-8">
+                        Since its first mission, SpaceX has completed
+                    </p>
+                    <div className="mb-8">
+                        <span className="text-blue-400 font-bold text-6xl sm:text-7xl md:text-8xl lg:text-9xl block">
+                            {(stats.total_launches || 0).toLocaleString()}
+                        </span>
+                    </div>
+                    <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-gray-300">
+                        launches
+                    </p>
+                </div>
+            </section>
+
             {/* Next Launch Section */}
             {nextLaunch && nextLaunch.upcoming && (
                 <section className="py-20 px-4 animate-fade-in">
@@ -141,10 +167,6 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
                             <h3 className="text-3xl sm:text-5xl font-bold text-blue-400 mb-6 text-center">
                                 {nextLaunch.name}
                             </h3>
-                            
-                            <div className="mb-8">
-                                <CountdownTimer targetDate={nextLaunch.date_utc} />
-                            </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center mb-6">
                                 <div>
@@ -195,9 +217,9 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
             )}
 
             {/* Upcoming Missions Timeline Section */}
-            <section className="py-20 px-4 animate-fade-in">
+            <section id="upcoming-launches-section" className="relative z-30 py-20 px-4 animate-fade-in">
                 <div className="max-w-6xl mx-auto">
-                    <div className="flex items-center justify-between mb-12">
+                    <div className="relative z-30 flex items-center justify-between mb-12">
                         <div>
                             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-2">
                                 UPCOMING LAUNCHES
@@ -222,7 +244,6 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
         </>
     );
 }
-
 function StatCard({ label, value, icon, delay = '0s' }) {
     return (
         <div 

@@ -3,6 +3,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Rocket, Calendar, TrendingUp, Heart, Trash2, ExternalLink, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { useState } from 'react';
+import { isFutureDate } from '@/utils/dateUtils';
 
 export default function MyJourney({ auth, favorites, stats }) {
     const [deletingId, setDeletingId] = useState(null);
@@ -19,7 +20,7 @@ export default function MyJourney({ auth, favorites, stats }) {
 
     const isUpcoming = (date) => {
         if (!date) return false;
-        return new Date(date) > new Date();
+        return isFutureDate(date);
     };
 
     return (
@@ -77,11 +78,11 @@ export default function MyJourney({ auth, favorites, stats }) {
                                     {/* Image */}
                                     <div className="relative h-48 overflow-hidden">
                                         <img 
-                                            src={favorite.image_url || favorite.mission_patch || 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400'}
+                                            src="/images/spacex_launch.jpg"
                                             alt={favorite.launch_name}
                                             className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
                                             onError={(e) => {
-                                                e.target.src = 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400';
+                                                e.target.src = '/images/spacex_launch.jpg';
                                             }}
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent" />

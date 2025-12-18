@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import LaunchDetailsPanel from '@/Components/LaunchDetailsPanel';
 import axios from 'axios';
+import { getCurrentDate, isFutureDate } from '@/utils/dateUtils';
 
 export default function LaunchTimeline({ launches = [], auth = null }) {
     const timelineRef = useRef(null);
@@ -56,7 +57,7 @@ export default function LaunchTimeline({ launches = [], auth = null }) {
         }
     };
 
-    // Listen for refresh events (after comment actions)
+    // Listen for refresh events (after favorite actions)
     useEffect(() => {
         const handleRefresh = async (event) => {
             const { launchId } = event.detail;
@@ -139,9 +140,38 @@ export default function LaunchTimeline({ launches = [], auth = null }) {
         );
     }
 
-    // Sort launches by date (latest upcoming first)
-    const sortedLaunches = [...launches]
-        .filter(launch => launch && launch.id) // Filter out invalid launches
+    // Ensure we only show upcoming launches.
+    // Use the SpaceX "upcoming" flag when available,
+    // otherwise fall back to a simple date-in-the-future check.
+    const now = getCurrentDate();
+    const upcomingOnly = launches.filter((launch) => {
+        if (!launch || !launch.id) return false;
+
+        // If API provides an explicit upcoming flag, trust it.
+        if (typeof launch.upcoming === 'boolean') {
+            return launch.upcoming;
+        }
+
+        // Fallback: use the launch date
+        if (!launch.date_utc) return false;
+
+        try {
+            return isFutureDate(launch.date_utc);
+        } catch (e) {
+            return false;
+        }
+    });
+
+    if (upcomingOnly.length === 0) {
+        return (
+            <div className="text-center py-12">
+                <p className="text-gray-400 text-lg">No upcoming launches at this time.</p>
+            </div>
+        );
+    }
+    
+    // Sort upcoming launches by date (nearest first)
+    const sortedLaunches = [...upcomingOnly]
         .sort((a, b) => {
             try {
                 const dateA = a.date_utc ? new Date(a.date_utc) : new Date(0);
@@ -183,16 +213,15 @@ export default function LaunchTimeline({ launches = [], auth = null }) {
                             const date = new Date(launch.date_utc);
                             if (!isNaN(date.getTime())) {
                                 launchDate = format(date, 'MMM dd, yyyy');
-                                launchTime = format(date, 'HH:mm UTC');
+                                launchTime = format(date, 'HH:mm:ss UTC');
                             }
                         }
                     } catch (e) {
                         console.error('Date formatting error:', e);
                     }
                     
-                    const imageUrl = launch.links?.patch?.small || 
-                                   launch.links?.flickr?.original?.[0] || 
-                                   'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400';
+                    // Use local SpaceX launch image
+                    const imageUrl = '/images/spacex_launch.jpg';
 
                     return (
                         <div
@@ -236,7 +265,7 @@ export default function LaunchTimeline({ launches = [], auth = null }) {
                                                     alt={launch.name}
                                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                                     onError={(e) => {
-                                                        e.target.src = 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400';
+                                                        e.target.src = '/images/spacex_launch.jpg';
                                                     }}
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent" />
@@ -326,9 +355,7 @@ export default function LaunchTimeline({ launches = [], auth = null }) {
                         <LaunchDetailsPanel
                             auth={auth}
                             launch={launchDetails.launch}
-                            comments={launchDetails.comments}
                             isFavorited={launchDetails.isFavorited}
-                            commentCount={launchDetails.commentCount}
                             isOpen={isPanelOpen}
                             isClosing={isClosing}
                             onClose={handleClosePanel}

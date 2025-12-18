@@ -1,24 +1,57 @@
 import { Link } from '@inertiajs/react';
-import { Calendar, MapPin, Rocket, MessageCircle, Heart } from 'lucide-react';
+import { Calendar, MapPin, Rocket, Heart } from 'lucide-react';
 import { format } from 'date-fns';
+import { isFutureDate } from '@/utils/dateUtils';
 
-export default function LaunchCard({ launch, isFavorited = false, commentCount = 0 }) {
-    // Get image URL
-    const imageUrl = launch.links?.patch?.small || 
-                     launch.links?.flickr?.original?.[0] || 
-                     'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400';
+export default function LaunchCard({ launch, isFavorited = false, onClick = null }) {
+    // Use local SpaceX launch image
+    const imageUrl = '/images/spacex_launch.jpg';
     
-    // Format date
-    const launchDate = launch.date_utc 
-        ? format(new Date(launch.date_utc), 'MMM dd, yyyy')
-        : 'TBD';
+    // Format date and time
+    let launchDate = 'TBD';
+    let launchTime = '';
+    try {
+        if (launch.date_utc) {
+            const date = new Date(launch.date_utc);
+            if (!isNaN(date.getTime())) {
+                launchDate = format(date, 'MMM dd, yyyy');
+                launchTime = format(date, 'HH:mm:ss UTC');
+            }
+        }
+    } catch (e) {
+        console.error('Date formatting error:', e);
+    }
     
     // Determine if upcoming
-    const isUpcoming = launch.upcoming || new Date(launch.date_utc) > new Date();
+    const isUpcoming = launch.upcoming || isFutureDate(launch.date_utc);
+
+    const Wrapper = ({ children }) => {
+        if (onClick) {
+            return (
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onClick(e);
+                    }}
+                    className="w-full text-left"
+                >
+                    {children}
+                </button>
+            );
+        }
+
+        return (
+            <Link href={route('launches.show', launch.id)}>
+                {children}
+            </Link>
+        );
+    };
     
     return (
         <div className="group animate-fade-in">
-            <Link href={route('launches.show', launch.id)}>
+            <Wrapper>
                 <div className="relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden hover:border-blue-500/50 hover:transform hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-300">
                     
                     {/* Image */}
@@ -28,7 +61,7 @@ export default function LaunchCard({ launch, isFavorited = false, commentCount =
                             alt={launch.name}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                             onError={(e) => {
-                                e.target.src = 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?w=400';
+                                e.target.src = '/images/spacex_launch.jpg';
                             }}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent" />
@@ -56,9 +89,14 @@ export default function LaunchCard({ launch, isFavorited = false, commentCount =
                         </h3>
                         
                         <div className="space-y-2 text-sm text-gray-400">
-                            <div className="flex items-center gap-2">
-                                <Calendar className="w-4 h-4 flex-shrink-0" />
-                                <span>{launchDate}</span>
+                            <div className="flex items-start gap-2">
+                                <Calendar className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                <div>
+                                    <div>{launchDate}</div>
+                                    {launchTime && (
+                                        <div className="text-xs text-gray-500">{launchTime}</div>
+                                    )}
+                                </div>
                             </div>
                             
                             {launch.rocket && (
@@ -79,10 +117,6 @@ export default function LaunchCard({ launch, isFavorited = false, commentCount =
                         {/* Footer with stats */}
                         <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-sm">
                             <div className="flex items-center gap-4">
-                                <span className="flex items-center gap-1 text-gray-400">
-                                    <MessageCircle className="w-4 h-4" />
-                                    {commentCount}
-                                </span>
                                 {isFavorited && (
                                     <span className="flex items-center gap-1 text-red-400">
                                         <Heart className="w-4 h-4 fill-current" />
@@ -95,7 +129,7 @@ export default function LaunchCard({ launch, isFavorited = false, commentCount =
                         </div>
                     </div>
                 </div>
-            </Link>
+            </Wrapper>
         </div>
     );
 }

@@ -1,0 +1,116 @@
+Project Overview  
+Objective: Your final project requires you to synthesize the core concepts of modern full-stack 
+web development. You will build a dynamic, single-page application (SPA) that fetches data 
+from a public API and presents it as a compelling visual story or narrative experience. This 
+application will be enhanced with custom user-generated content through full CRUD (Create, 
+Read, Update, Delete) operations, all protected by a user authentication system. 
+Upon successful completion, you will have demonstrated the ability to:  
+• Design and implement a full-stack application using the Laravel, React, and 
+Inertia.js stack. 
+• Integrate and present data from a third-party public API in a narrative-driven, 
+visually engaging manner. 
+• Implement a secure user authentication system and custom CRUD functionality 
+linked to the API data. 
+• Apply modern UI/UX principles, responsive design, and client-side interactivity to 
+create a polished product. 
+Group Requirement: You must be in a group with a maximum of 4 members. Each group must 
+appoint the following roles. For groups with less than 4 members, you are encouraged to 
+possess multiple roles for this project. 
+• Project Lead/Quality Assurance Lead – Coordinate tasks and ensure deliverables 
+and deadlines are met. Validates functionality, tests user flows, and checks for 
+responsive design on different devices. 
+• Technical Lead (Backend) – Oversees Laravel Backend, API Integration, database, 
+and authentication. 
+• Technical Lead (Frontend) – Oversees React/Inertia.js implementation, component 
+library, and client-side interactivity. 
+• Documentation & Styling Lead – Manages report writing and ensures the 
+application meets the modern aesthetic and responsive design requirements. 
+Phase 1: Core Development & CRUD Implementation (CO1 & CO2) – 50% 
+Task: Build the core functionalities of data fetching, user authentication, and custom content 
+management. 
+Technical Stack Setup: 
+• Initialize a new Laravel project with your chosen database (MySQL/PostgreSQL). 
+• Integrate Inertia.js with React. 
+• Install and configure the required UI library (Aceternity UI, Tailwind CSS, etc). and 
+optional animation library (Framer Motion) 
+Step 1: API Selection and Integration & Data Presentation 
+Choose a public API from a resource like Mixed Analytics or Free API Hub. The API must 
+provide a dataset that can be curated into a story (e.g., Space, Art, History, Sports, Music). 
+Justify your choice by explaining the potential for a compelling narrative. It should not be a 
+simple list or table. 
+Use Laravel’s HTTP client to fetch data from your chosen API. Implement caching for API 
+responses to optimize performance. Design and build the React components to display the 
+API data. 
+Step 2: Defined Narrative Theme 
+The web application must have a clear, overarching theme or story. The narrative must be 
+evident in the final product through: 
+1. Thematic Styling: Visual design (colors, fonts, imagery) that supports the story. 
+2. Guided Content: Introductory text, section headers, or tooltips that contextualize the 
+data for the user. 
+3. Logical Grouping: Data is categorized and presented in an order that makes sense for 
+the story (e.g., chronological, by category, by popularity). 
+Step 3: User Authentication System 
+Implement a full user registration and login system using Laravel Breeze or Jetstream. Ensure 
+all CRUD routes are protected and require authentication. 
+Step 4: Custom CRUD Operations 
+Design the database schema for your custom user content (e.g., favorites, reviews, notes, 
+user_submissions). Implement the full set of CRUD operations in Laravel (Controllers, Models, 
+Migrations) and connect them to the frontend using Inertia.js. 
+• Example: A user can add a planet to their favorites, view their favorites list, edit a 
+personal note on a planet, and remove a planet from their list. 
+Step 5: Data Consistency & Error Handling 
+Implement logic to handle scenarios where API data might be missing or changed (e.g., a 
+favorite item that no longer exists in the API). Add robust error handling for API failures and 
+user input validation. 
+Core Deliverables: A functional, feature-complete web application that runs locally. The 
+application must demonstrate the following:  
+1. Dynamic data fetching and narrative presentation.  
+2. A working user registration/login system. 
+3. Full CRUD operations on a user-specific entity.  
+4. Seamless navigation using Inertia.js without full page reloads. 
+Phase 2: Polishing, Styling & Documentation (CO3) – 30%  
+Task: Elevate the visual appeal, ensure responsiveness, and prepare the final submission. 
+Step 1: Advanced Styling and Interactivity 
+Apply the chosen component libraries (e.g., Aceternity UI, Chakra UI, ShadCN, TailwindCSS, 
+etc.) consistently throughout the application. Encouraged to use Framer Motion or similar 
+libraries to add micro-interactions (page transitions, hover effects, loading animations).  
+• Optional but recommended use or integration of a 3D or interactive background using 
+Spline or Three.js. 
+Step 2: Responsive Design 
+Thoroughly test and adjust the application to ensure it is fully functional and aesthetically 
+pleasing on both desktop and mobile views. 
+Step 3: Code Quality & Version Control 
+Ensure the Git repository has a clear and logical commit history that tells the story of the 
+project’s development.  
+Core Deliverable: The final, polished application and a comprehensive project 
+report/documentation containing: 
+1. A link to the git repository. 
+2. Write a comprehensive README.txt file with setup instructions. 
+3. A section detailing the technical implementation, challenges faces, and solutions 
+found. 
+Phase 3: Overall Project and Presentation (CO3) – 20% 
+Task: Effectively communicate the value, functionality, and technical execution of your project 
+in a live demonstration. 
+Presentation Format:  
+1. Duration: A maximum of 10 minutes presentation per group, followed by a 5-min  
+Q&A with the panel. 
+2. Mode: Live, in-person demonstration of the application running on your local 
+machine. 
+3. Presentation Walkthrough:  
+a. The Story & Purpose 
+b. Core Features (CRUD Operations Demo) 
+c. Authentication 
+d. Technical Workflow – Tech Stack, Technical Highlights (Explain one interesting 
+technical challenge you faced and how you solved it) 
+e. Work Distribution 
+Submission Instructions: 
+1. Final Codebase: Ensure your final code is pushed to the main or master branch of your 
+group’s Git repository 2 days before the presentation. 
+2. Final 
+Project 
+Report: 
+Submit 
+a 
+PDF filename ([GroupNumber
+Section]_FinalProject.pdf) to the google forms provided. 
+3. Presentation Materials: Accessible web application hosted locally. 

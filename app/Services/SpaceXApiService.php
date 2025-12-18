@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Log;
 
 class SpaceXApiService
 {
+    // v5 is used for launches; rockets / pads are still on v4
     private string $baseUrl = 'https://api.spacexdata.com/v5';
+    private string $v4BaseUrl = 'https://api.spacexdata.com/v4';
     
     /**
      * Get the latest launch
@@ -16,7 +18,8 @@ class SpaceXApiService
     public function getLatestLaunch(): ?array
     {
         return Cache::remember('spacex_latest_launch', 1800, function () {
-            return $this->makeRequest('/launches/latest');
+            $launch = $this->makeRequest('/launches/latest');
+            return $launch ? $this->enrichLaunch($launch) : null;
         });
     }
     
@@ -27,7 +30,11 @@ class SpaceXApiService
     {
         return Cache::remember('spacex_upcoming_launches', 3600, function () {
             $launches = $this->makeRequest('/launches/upcoming');
-            return $launches ?? [];
+            if (!$launches) {
+                return [];
+            }
+
+            return array_map(fn ($launch) => $this->enrichLaunch($launch), $launches);
         });
     }
     
@@ -38,11 +45,15 @@ class SpaceXApiService
     {
         return Cache::remember("spacex_past_launches_{$limit}", 3600, function () use ($limit) {
             $launches = $this->makeRequest('/launches/past');
-            if (!$launches) return [];
-            
-            // Return most recent first
+            if (!$launches) {
+                return [];
+            }
+
+            // Return most recent first and enrich
             $launches = array_reverse($launches);
-            return array_slice($launches, 0, $limit);
+            $launches = array_slice($launches, 0, $limit);
+
+            return array_map(fn ($launch) => $this->enrichLaunch($launch), $launches);
         });
     }
     
@@ -63,7 +74,8 @@ class SpaceXApiService
     public function getLaunchById(string $id): ?array
     {
         return Cache::remember("spacex_launch_{$id}", 3600, function () use ($id) {
-            return $this->makeRequest("/launches/{$id}");
+            $launch = $this->makeRequest("/launches/{$id}");
+            return $launch ? $this->enrichLaunch($launch) : null;
         });
     }
     
@@ -85,7 +97,9 @@ class SpaceXApiService
                 ]);
             
             if ($response->successful()) {
-                return $response->json('docs') ?? [];
+                $docs = $response->json('docs') ?? [];
+
+                return array_map(fn ($launch) => $this->enrichLaunch($launch), $docs);
             }
             
             return [];
@@ -160,6 +174,130 @@ class SpaceXApiService
         }
         
         return null;
+    }
+
+    /**
+     * Enrich a single launch array with human-readable fields
+     *
+     * Ensures we always have:
+     * - Mission name
+     * - Vehicle (rocket name)
+     * - Launch site (launchpad full name)
+     * - Landing site (landpad full name, if available)
+     * - Launch date & time
+     * - Description
+     * - Display image (mission patch / photo)
+     */
+    private function enrichLaunch(array $launch): array
+    {
+        // Keep original IDs so the frontend can still use them if needed
+        $rocketId = $launch['rocket'] ?? null;
+        $launchpadId = $launch['launchpad'] ?? null;
+        $landpadId = $launch['cores'][0]['landpad'] ?? null;
+
+        // Human readable names
+        $rocketName = $rocketId ? $this->getRocketName($rocketId) : null;
+        $launchpadName = $launchpadId ? $this->getLaunchpadName($launchpadId) : null;
+        $landpadName = $landpadId ? $this->getLandpadName($landpadId) : null;
+
+        // Mission name (already provided as "name" on the launch)
+        $launch['mission_name'] = $launch['name'] ?? null;
+
+        // Vehicle / rocket
+        $launch['rocket_id'] = $rocketId;
+        if ($rocketName) {
+            $launch['rocket'] = $rocketName;
+        }
+
+        // Launch site
+        $launch['launchpad_id'] = $launchpadId;
+        if ($launchpadName) {
+            $launch['launchpad'] = $launchpadName;
+        }
+
+        // Landing site
+        $launch['landing_site_id'] = $landpadId;
+        if ($landpadName) {
+            $launch['landing_site'] = $landpadName;
+        } else {
+            // Fallback keys so the frontend always has something
+            $launch['landing_site'] = $launch['cores'][0]['landing_type'] ?? null;
+        }
+
+        // Launch date & time (already on the object; just ensure the keys exist)
+        $launch['launch_date_utc'] = $launch['date_utc'] ?? null;
+        $launch['launch_date_local'] = $launch['date_local'] ?? null;
+
+        // Description / details
+        $launch['description'] = $launch['details'] ?? null;
+
+        // Display image: use local SpaceX launch image
+        $launch['display_image'] = '/images/spacex_launch.jpg';
+
+        return $launch;
+    }
+
+    /**
+     * Get rocket name from SpaceX API (v4), with caching
+     */
+    private function getRocketName(string $rocketId): ?string
+    {
+        return Cache::remember("spacex_rocket_{$rocketId}", 86400, function () use ($rocketId) {
+            try {
+                $response = Http::timeout(15)->get("{$this->v4BaseUrl}/rockets/{$rocketId}");
+                if ($response->successful()) {
+                    return $response->json('name');
+                }
+                Log::warning("SpaceX API returned status {$response->status()} for v4 rocket {$rocketId}");
+            } catch (\Exception $e) {
+                Log::error("SpaceX API Error for v4 rocket {$rocketId}: " . $e->getMessage());
+            }
+
+            return null;
+        });
+    }
+
+    /**
+     * Get launchpad name from SpaceX API (v4), with caching
+     */
+    private function getLaunchpadName(string $launchpadId): ?string
+    {
+        return Cache::remember("spacex_launchpad_{$launchpadId}", 86400, function () use ($launchpadId) {
+            try {
+                $response = Http::timeout(15)->get("{$this->v4BaseUrl}/launchpads/{$launchpadId}");
+                if ($response->successful()) {
+                    $launchpad = $response->json();
+                    // Prefer full_name, fall back to name
+                    return $launchpad['full_name'] ?? $launchpad['name'] ?? null;
+                }
+                Log::warning("SpaceX API returned status {$response->status()} for v4 launchpad {$launchpadId}");
+            } catch (\Exception $e) {
+                Log::error("SpaceX API Error for v4 launchpad {$launchpadId}: " . $e->getMessage());
+            }
+
+            return null;
+        });
+    }
+
+    /**
+     * Get landpad (landing site) name from SpaceX API (v4), with caching
+     */
+    private function getLandpadName(string $landpadId): ?string
+    {
+        return Cache::remember("spacex_landpad_{$landpadId}", 86400, function () use ($landpadId) {
+            try {
+                $response = Http::timeout(15)->get("{$this->v4BaseUrl}/landpads/{$landpadId}");
+                if ($response->successful()) {
+                    $landpad = $response->json();
+                    return $landpad['full_name'] ?? $landpad['name'] ?? null;
+                }
+                Log::warning("SpaceX API returned status {$response->status()} for v4 landpad {$landpadId}");
+            } catch (\Exception $e) {
+                Log::error("SpaceX API Error for v4 landpad {$landpadId}: " . $e->getMessage());
+            }
+
+            return null;
+        });
     }
     
     /**

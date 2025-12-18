@@ -3,7 +3,6 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LaunchController;
 use App\Http\Controllers\FavoriteController;
-use App\Http\Controllers\CommentController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -39,11 +38,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/journey', [FavoriteController::class, 'index'])->name('journey.index');
     Route::post('/favorites', [FavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/favorites/{launchApiId}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
-    
-    // Comment routes
-    Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
-    Route::patch('/comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
-    Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 });
 
 require __DIR__.'/auth.php';

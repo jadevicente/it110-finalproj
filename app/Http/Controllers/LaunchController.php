@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Services\SpaceXApiService;
-use App\Models\Comment;
 use App\Models\Favorite;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +39,6 @@ class LaunchController extends Controller
         $communityStats = [
             'total_members' => \App\Models\User::count(),
             'total_tracked' => Favorite::count(),
-            'total_comments' => Comment::count(),
         ];
         
         return Inertia::render('Home', [
@@ -62,7 +60,6 @@ class LaunchController extends Controller
                     'upcoming_launches' => 0,
                     'total_members' => \App\Models\User::count(),
                     'total_tracked' => Favorite::count(),
-                    'total_comments' => Comment::count(),
                 ],
             ]);
         }
@@ -85,12 +82,6 @@ class LaunchController extends Controller
             abort(404, 'Launch not found');
         }
         
-        // Get comments for this launch
-        $comments = Comment::where('launch_api_id', $id)
-            ->with('user')
-            ->orderBy('created_at', 'desc')
-            ->get();
-        
         // Check if user has favorited this launch
         $isFavorited = auth()->check() 
             ? auth()->user()->favorites()->where('launch_api_id', $id)->exists()
@@ -98,9 +89,7 @@ class LaunchController extends Controller
         
         return Inertia::render('Launches/Show', [
             'launch' => $launch,
-            'comments' => $comments,
             'isFavorited' => $isFavorited,
-            'commentCount' => $comments->count(),
         ]);
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             \Log::error('LaunchController@show connection error: ' . $e->getMessage());
@@ -157,12 +146,6 @@ class LaunchController extends Controller
                 return response()->json(['error' => 'Launch not found'], 404);
             }
             
-            // Get comments for this launch
-            $comments = Comment::where('launch_api_id', $id)
-                ->with('user')
-                ->orderBy('created_at', 'desc')
-                ->get();
-            
             // Check if user has favorited this launch
             $isFavorited = auth()->check() 
                 ? auth()->user()->favorites()->where('launch_api_id', $id)->exists()
@@ -170,13 +153,26 @@ class LaunchController extends Controller
             
             return response()->json([
                 'launch' => $launch,
-                'comments' => $comments,
                 'isFavorited' => $isFavorited,
-                'commentCount' => $comments->count(),
             ]);
         } catch (\Exception $e) {
             \Log::error('LaunchController@getDetails error: ' . $e->getMessage());
             return response()->json(['error' => 'Unable to fetch launch details'], 500);
+        }
+    }
+
+    /**
+     * Get all launches (upcoming + recent past) as JSON for the "All Launches" modal
+     */
+    public function getAllLaunches(): JsonResponse
+    {
+        try {
+            $launches = $this->spaceXApi->getAllLaunches();
+
+            return response()->json($launches ?? []);
+        } catch (\Exception $e) {
+            \Log::error('LaunchController@getAllLaunches error: ' . $e->getMessage());
+            return response()->json(['error' => 'Unable to fetch launches'], 500);
         }
     }
 }

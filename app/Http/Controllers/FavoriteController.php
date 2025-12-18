@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\DateHelper;
 use App\Models\Favorite;
 use App\Services\SpaceXApiService;
 use Illuminate\Http\JsonResponse;
@@ -35,10 +36,11 @@ class FavoriteController extends Controller
             ];
         });
         
+        $currentDate = DateHelper::getCurrentDate();
         $stats = [
             'total_tracked' => $favorites->count(),
-            'upcoming_tracked' => $favorites->where('launch_date', '>', now())->count(),
-            'past_tracked' => $favorites->where('launch_date', '<=', now())->count(),
+            'upcoming_tracked' => $favorites->where('launch_date', '>', $currentDate)->count(),
+            'past_tracked' => $favorites->where('launch_date', '<=', $currentDate)->count(),
         ];
         
         return Inertia::render('MyJourney', [
@@ -111,13 +113,14 @@ class FavoriteController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
         
+        $currentDate = DateHelper::getCurrentDate();
         $stats = [
             'total_tracked' => $favorites->count(),
-            'upcoming_tracked' => $favorites->filter(function ($favorite) {
-                return $favorite->launch_date && new \DateTime($favorite->launch_date) > new \DateTime();
+            'upcoming_tracked' => $favorites->filter(function ($favorite) use ($currentDate) {
+                return $favorite->launch_date && \Carbon\Carbon::parse($favorite->launch_date)->gt($currentDate);
             })->count(),
-            'past_tracked' => $favorites->filter(function ($favorite) {
-                return !$favorite->launch_date || new \DateTime($favorite->launch_date) <= new \DateTime();
+            'past_tracked' => $favorites->filter(function ($favorite) use ($currentDate) {
+                return !$favorite->launch_date || \Carbon\Carbon::parse($favorite->launch_date)->lte($currentDate);
             })->count(),
         ];
         
