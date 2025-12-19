@@ -200,7 +200,7 @@ export default function AppLayout({ auth, children, onOpenLoginModal, onOpenRegi
             {/* Footer */}
             <footer className="bg-slate-900/50 backdrop-blur-sm border-t border-white/10 py-8 mt-20">
                 <div className="max-w-7xl mx-auto px-4 text-center text-gray-400">
-                    <p>© 2024 SpaceX Launch Tracker. Data provided by SpaceX API.</p>
+                    <p>© 2025 SpaceX Launch Tracker. Data provided by SpaceX API.</p>
                 </div>
             </footer>
 

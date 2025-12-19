@@ -16,13 +16,13 @@ export default function Show({ auth, launch, isFavorited }) {
         if (launch.date_utc) {
             const dateUTC = new Date(launch.date_utc);
             if (!isNaN(dateUTC.getTime())) {
-                launchDateUTC = format(dateUTC, 'MMMM dd, yyyy \'at\' HH:mm:ss UTC');
+                launchDateUTC = format(dateUTC, 'MMMM dd, yyyy \'at\' HH:mm:ss \'UTC\'');
             }
         }
         if (launch.date_local) {
             const dateLocal = new Date(launch.date_local);
             if (!isNaN(dateLocal.getTime())) {
-                launchDateLocal = format(dateLocal, 'MMMM dd, yyyy \'at\' HH:mm:ss (Local)');
+                launchDateLocal = format(dateLocal, 'MMMM dd, yyyy \'at\' HH:mm:ss \'(Local)\'');
             }
         }
     } catch (e) {
@@ -89,9 +89,9 @@ export default function Show({ auth, launch, isFavorited }) {
                                 {launch.name}
                             </h1>
                             
-                            {launch.details && (
+                            {(launch.description || launch.details) && (
                                 <p className="text-lg text-gray-300 mb-6">
-                                    {launch.details}
+                                    {launch.description || launch.details}
                                 </p>
                             )}
 

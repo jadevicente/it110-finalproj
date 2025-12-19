@@ -15,7 +15,7 @@ export default function LaunchCard({ launch, isFavorited = false, onClick = null
             const date = new Date(launch.date_utc);
             if (!isNaN(date.getTime())) {
                 launchDate = format(date, 'MMM dd, yyyy');
-                launchTime = format(date, 'HH:mm:ss UTC');
+                launchTime = format(date, 'HH:mm:ss \'UTC\'');
             }
         }
     } catch (e) {

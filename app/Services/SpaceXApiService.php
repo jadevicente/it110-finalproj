@@ -41,9 +41,11 @@ class SpaceXApiService
     /**
      * Get past launches
      */
-    public function getPastLaunches(int $limit = 20): array
+    public function getPastLaunches(?int $limit = 20): array
     {
-        return Cache::remember("spacex_past_launches_{$limit}", 3600, function () use ($limit) {
+        $cacheKey = $limit ? "spacex_past_launches_{$limit}" : 'spacex_past_launches_all';
+        
+        return Cache::remember($cacheKey, 3600, function () use ($limit) {
             $launches = $this->makeRequest('/launches/past');
             if (!$launches) {
                 return [];
@@ -51,7 +53,11 @@ class SpaceXApiService
 
             // Return most recent first and enrich
             $launches = array_reverse($launches);
-            $launches = array_slice($launches, 0, $limit);
+            
+            // Only slice if a limit is specified
+            if ($limit !== null) {
+                $launches = array_slice($launches, 0, $limit);
+            }
 
             return array_map(fn ($launch) => $this->enrichLaunch($launch), $launches);
         });
@@ -63,7 +69,8 @@ class SpaceXApiService
     public function getAllLaunches(): array
     {
         $upcoming = $this->getUpcomingLaunches();
-        $past = $this->getPastLaunches(30);
+        // Get all past launches (no limit) for the "All Launches" modal
+        $past = $this->getPastLaunches(null); // null = no limit, get all past launches
         
         return array_merge($upcoming, $past);
     }
@@ -111,6 +118,7 @@ class SpaceXApiService
     
     /**
      * Get launch statistics
+     * Note: total_launches excludes upcoming launches (only counts completed/past launches)
      */
     public function getStatistics(): array
     {
@@ -125,8 +133,11 @@ class SpaceXApiService
             ];
         }
         
+        // Filter out upcoming launches for total count (only count completed/past launches)
+        $completedLaunches = array_filter($allLaunches, fn($l) => !($l['upcoming'] ?? false));
+        
         return [
-            'total_launches' => count($allLaunches),
+            'total_launches' => count($completedLaunches),
             'successful_launches' => count(array_filter($allLaunches, fn($l) => $l['success'] === true)),
             'failed_launches' => count(array_filter($allLaunches, fn($l) => $l['success'] === false)),
             'upcoming_launches' => count(array_filter($allLaunches, fn($l) => $l['upcoming'] === true)),

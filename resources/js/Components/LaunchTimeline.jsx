@@ -213,7 +213,7 @@ export default function LaunchTimeline({ launches = [], auth = null }) {
                             const date = new Date(launch.date_utc);
                             if (!isNaN(date.getTime())) {
                                 launchDate = format(date, 'MMM dd, yyyy');
-                                launchTime = format(date, 'HH:mm:ss UTC');
+                                launchTime = format(date, 'HH:mm:ss \'UTC\'');
                             }
                         }
                     } catch (e) {
@@ -292,9 +292,9 @@ export default function LaunchTimeline({ launches = [], auth = null }) {
                                                     {launch.name}
                                                 </h3>
 
-                                                {launch.details && (
+                                                {(launch.description || launch.details) && (
                                                     <p className="text-gray-300 mb-4 line-clamp-2 text-sm md:text-base">
-                                                        {launch.details}
+                                                        {launch.description || launch.details}
                                                     </p>
                                                 )}
 

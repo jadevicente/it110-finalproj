@@ -29,23 +29,33 @@ export default function LaunchDetailsPanel({ auth = null, launch = null, isFavor
         };
     }, [isOpen, isClosing]);
 
+    // Debug: Log launch data to see what fields are available
+    useEffect(() => {
+        if (isOpen && launch) {
+            console.log('Launch object:', launch);
+            console.log('date_utc:', launch.date_utc);
+            console.log('launch_date_utc:', launch.launch_date_utc);
+            console.log('date_local:', launch.date_local);
+        }
+    }, [isOpen, launch]);
+
     const isUpcoming = launch?.upcoming || (launch?.date_utc ? isFutureDate(launch.date_utc) : false);
     
     // Format exact date and time from API
+    // Check both date_utc and launch_date_utc (enriched field)
     let launchDateUTC = 'TBD';
-    let launchDateLocal = null;
     try {
-        if (launch?.date_utc) {
-            const dateUTC = new Date(launch.date_utc);
+        // Try date_utc first, then fallback to launch_date_utc
+        const dateUtcValue = launch?.date_utc || launch?.launch_date_utc;
+        if (dateUtcValue) {
+            const dateUTC = new Date(dateUtcValue);
             if (!isNaN(dateUTC.getTime())) {
-                launchDateUTC = format(dateUTC, 'MMMM dd, yyyy \'at\' HH:mm:ss UTC');
+                launchDateUTC = format(dateUTC, 'MMMM dd, yyyy \'at\' HH:mm:ss \'UTC\'');
+            } else {
+                console.warn('Invalid date_utc value:', dateUtcValue);
             }
-        }
-        if (launch?.date_local) {
-            const dateLocal = new Date(launch.date_local);
-            if (!isNaN(dateLocal.getTime())) {
-                launchDateLocal = format(dateLocal, 'MMMM dd, yyyy \'at\' HH:mm:ss (Local)');
-            }
+        } else {
+            console.warn('No date_utc or launch_date_utc found in launch object');
         }
     } catch (e) {
         console.error('Date formatting error:', e);
@@ -123,9 +133,9 @@ export default function LaunchDetailsPanel({ auth = null, launch = null, isFavor
                             {launch?.name || 'Launch Details'}
                         </h1>
                         
-                        {launch?.details && (
+                        {(launch?.description || launch?.details) && (
                             <p className="text-gray-300 text-base leading-relaxed">
-                                {launch.details}
+                                {launch.description || launch.details}
                             </p>
                         )}
                     </div>
@@ -137,13 +147,6 @@ export default function LaunchDetailsPanel({ auth = null, launch = null, isFavor
                             label="Launch Date & Time (UTC)"
                             value={launchDateUTC}
                         />
-                        {launchDateLocal && (
-                            <InfoRow
-                                icon={<Calendar className="w-5 h-5" />}
-                                label="Launch Date & Time (Local)"
-                                value={launchDateLocal}
-                            />
-                        )}
                         {launch?.rocket && (
                             <InfoRow
                                 icon={<Rocket className="w-5 h-5" />}

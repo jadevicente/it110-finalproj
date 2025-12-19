@@ -20,6 +20,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\Auth\EmailValidationController;
 
 // Launch details API endpoint for side panel
 Route::get('/launches/{id}/details', [LaunchController::class, 'getDetails'])->name('api.launches.details');
@@ -29,3 +30,6 @@ Route::get('/launches/all', [LaunchController::class, 'getAllLaunches'])->name('
 
 // Journey API endpoint for modal (requires authentication)
 Route::middleware(['web', 'auth'])->get('/journey/data', [FavoriteController::class, 'getJourneyData'])->name('api.journey.data');
+
+// Email validation endpoint
+Route::post('/auth/check-email', [EmailValidationController::class, 'checkEmail'])->name('api.auth.check-email');

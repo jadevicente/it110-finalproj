@@ -1,9 +1,10 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment, useEffect, useState, useRef } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { X, Rocket, ArrowLeft } from 'lucide-react';
 import { useForm } from '@inertiajs/react';
 import InputError from '@/Components/InputError';
 import { Link, usePage } from '@inertiajs/react';
+import axios from 'axios';
 
 export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode, canResetPassword = true }) {
     const isLogin = mode === 'login';
@@ -19,14 +20,87 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
         remember: false,
     });
 
+    const [emailError, setEmailError] = useState('');
+    const [isCheckingEmail, setIsCheckingEmail] = useState(false);
+    const emailCheckTimeout = useRef(null);
+
     useEffect(() => {
         if (!show) {
             reset();
+            setEmailError('');
+            if (emailCheckTimeout.current) {
+                clearTimeout(emailCheckTimeout.current);
+            }
         }
     }, [show, reset]);
 
+    // Check email availability when email changes (only for registration)
+    useEffect(() => {
+        if (isLogin || isForgotPassword || !show) {
+            return;
+        }
+
+        if (emailCheckTimeout.current) {
+            clearTimeout(emailCheckTimeout.current);
+        }
+
+        // Clear previous error when email changes
+        setEmailError('');
+
+        // Validate email format first
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!data.email || !emailRegex.test(data.email)) {
+            return;
+        }
+
+        // Debounce email check
+        emailCheckTimeout.current = setTimeout(async () => {
+            setIsCheckingEmail(true);
+            try {
+                const response = await axios.post('/api/auth/check-email', {
+                    email: data.email,
+                });
+                
+                if (!response.data.available) {
+                    setEmailError('This email is already registered.');
+                } else {
+                    setEmailError('');
+                }
+            } catch (error) {
+                // If there's an error, don't block submission - let server handle it
+                setEmailError('');
+            } finally {
+                setIsCheckingEmail(false);
+            }
+        }, 500);
+
+        return () => {
+            if (emailCheckTimeout.current) {
+                clearTimeout(emailCheckTimeout.current);
+            }
+        };
+    }, [data.email, isLogin, isForgotPassword, show]);
+
     const submit = (e) => {
         e.preventDefault();
+        
+        // Validate password match for registration
+        if (!isLogin && !isForgotPassword) {
+            if (data.password !== data.password_confirmation) {
+                return;
+            }
+            
+            // Prevent submission if email is already taken
+            if (emailError) {
+                return;
+            }
+            
+            // Prevent submission if there's an email error from server
+            if (errors.email) {
+                return;
+            }
+        }
+        
         if (isForgotPassword) {
             post(route('password.email'), {
                 preserveScroll: true,
@@ -233,7 +307,10 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
                                                 required
                                                 autoFocus={isLogin}
                                             />
-                                            <InputError message={errors.email} className="mt-2" />
+                                            <InputError message={errors.email || emailError} className="mt-2" />
+                                            {!isLogin && !isForgotPassword && isCheckingEmail && (
+                                                <p className="mt-2 text-sm text-gray-400">Checking email availability...</p>
+                                            )}
                                         </div>
 
                                         <div className="mb-4">
@@ -269,6 +346,9 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
                                                     required
                                                 />
                                                 <InputError message={errors.password_confirmation} className="mt-2" />
+                                                {data.password && data.password_confirmation && data.password !== data.password_confirmation && (
+                                                    <InputError message="Passwords do not match." className="mt-2" />
+                                                )}
                                             </div>
                                         )}
 
@@ -298,7 +378,7 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
 
                                         <button
                                             type="submit"
-                                            disabled={processing}
+                                            disabled={processing || (!isLogin && data.password && data.password_confirmation && data.password !== data.password_confirmation) || (!isLogin && (!!emailError || isCheckingEmail))}
                                             className="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                         >
                                             {processing ? (

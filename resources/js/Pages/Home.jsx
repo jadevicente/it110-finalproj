@@ -187,9 +187,9 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
                                 </div>
                             </div>
 
-                            {nextLaunch.details && (
+                            {(nextLaunch.description || nextLaunch.details) && (
                                 <p className="text-gray-300 text-center mb-6">
-                                    {nextLaunch.details}
+                                    {nextLaunch.description || nextLaunch.details}
                                 </p>
                             )}
 

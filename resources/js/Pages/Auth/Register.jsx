@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import GuestLayout from '@/Layouts/GuestLayout';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { Head, Link, useForm } from '@inertiajs/react';
+import axios from 'axios';
 
 export default function Register() {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -14,14 +15,79 @@ export default function Register() {
         password_confirmation: '',
     });
 
+    const [emailError, setEmailError] = useState('');
+    const [isCheckingEmail, setIsCheckingEmail] = useState(false);
+    const emailCheckTimeout = useRef(null);
+
     useEffect(() => {
         return () => {
             reset('password', 'password_confirmation');
+            if (emailCheckTimeout.current) {
+                clearTimeout(emailCheckTimeout.current);
+            }
         };
     }, []);
 
+    // Check email availability when email changes
+    useEffect(() => {
+        if (emailCheckTimeout.current) {
+            clearTimeout(emailCheckTimeout.current);
+        }
+
+        // Clear previous error when email changes
+        setEmailError('');
+
+        // Validate email format first
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!data.email || !emailRegex.test(data.email)) {
+            return;
+        }
+
+        // Debounce email check
+        emailCheckTimeout.current = setTimeout(async () => {
+            setIsCheckingEmail(true);
+            try {
+                const response = await axios.post('/api/auth/check-email', {
+                    email: data.email,
+                });
+                
+                if (!response.data.available) {
+                    setEmailError('This email is already registered.');
+                } else {
+                    setEmailError('');
+                }
+            } catch (error) {
+                // If there's an error, don't block submission - let server handle it
+                setEmailError('');
+            } finally {
+                setIsCheckingEmail(false);
+            }
+        }, 500);
+
+        return () => {
+            if (emailCheckTimeout.current) {
+                clearTimeout(emailCheckTimeout.current);
+            }
+        };
+    }, [data.email]);
+
     const submit = (e) => {
         e.preventDefault();
+
+        // Validate password match before submission
+        if (data.password !== data.password_confirmation) {
+            return;
+        }
+
+        // Prevent submission if email is already taken
+        if (emailError) {
+            return;
+        }
+
+        // Prevent submission if there's an email error from server
+        if (errors.email) {
+            return;
+        }
 
         post(route('register'));
     };
@@ -62,7 +128,10 @@ export default function Register() {
                         required
                     />
 
-                    <InputError message={errors.email} className="mt-2" />
+                    <InputError message={errors.email || emailError} className="mt-2" />
+                    {isCheckingEmail && (
+                        <p className="mt-2 text-sm text-gray-500">Checking email availability...</p>
+                    )}
                 </div>
 
                 <div className="mt-4">
@@ -97,6 +166,9 @@ export default function Register() {
                     />
 
                     <InputError message={errors.password_confirmation} className="mt-2" />
+                    {data.password && data.password_confirmation && data.password !== data.password_confirmation && (
+                        <InputError message="Passwords do not match." className="mt-2" />
+                    )}
                 </div>
 
                 <div className="flex items-center justify-end mt-4">
@@ -107,7 +179,10 @@ export default function Register() {
                         Already registered?
                     </Link>
 
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                    <PrimaryButton 
+                        className="ms-4" 
+                        disabled={processing || (data.password && data.password_confirmation && data.password !== data.password_confirmation) || !!emailError || isCheckingEmail}
+                    >
                         Register
                     </PrimaryButton>
                 </div>
