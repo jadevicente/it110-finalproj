@@ -7,17 +7,36 @@ import Effects from '@/Components/effects';
 import SpaceXRockets from '@/Components/SpaceXRockets';
 import Preloader from '@/Components/Preload';
 import { TrendingUp } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react'; // original import { useState, useEffect } from 'react'; changed by jyd
 
 
 export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
     const [authModalOpen, setAuthModalOpen] = useState(false);
     const [authMode, setAuthMode] = useState('login'); // 'login', 'register', or 'forgot-password'
     const [allLaunchesModalOpen, setAllLaunchesModalOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true); //added this to create a cinematic intro hehe
+    const hasShownPreloader = useRef(false);
 
+    /* old 
     useEffect(() => {
         // Simulate loading for 2.5 seconds to show off the rocket animation
+        const timer = setTimeout(() => {
+            setIsLoading(false);
+        }, 2500);
+
+        return () => clearTimeout(timer);
+    }, []); */
+
+    //new useEffect to only show preloader on first visit
+    useEffect(() => {
+        // Only show the cinematic preloader on the very first visit
+        if (hasShownPreloader.current) {
+            setIsLoading(false);
+            return;
+        }
+
+        hasShownPreloader.current = true;
+
         const timer = setTimeout(() => {
             setIsLoading(false);
         }, 2500);
@@ -46,7 +65,7 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
             onOpenLoginModal={openLoginModal}
             onOpenRegisterModal={openRegisterModal}
         >
-            <Head title="Your Journey to the Galaxy Begins Here" />
+            <Head title="SpaceX Tracker" />
             <SpaceXRockets className="fixed inset-0 z-20 pointer-events-none" />
 
             <div className="fixed inset-0 z-0 pointer-events-none">
@@ -126,7 +145,7 @@ export default function Home({ auth, nextLaunch, upcomingLaunches, stats }) {
                             </button>
                         </div>
 
-                        {/* Rocket launch image (right) */}
+                        {/* Rocket launch image */}
                         <div className="relative h-64 sm:h-80 md:h-full rounded-2xl overflow-hidden border border-white/10">
                             <img
                                 src="/images/spacex.jpg"

@@ -13,7 +13,7 @@ The application presents space exploration as a personal journey. Users don't ju
 - Personalization through "My Journey" page
 - Community engagement through comments and tracking
 
-## 🛠️ Technical Stack
+## Technical Stack
 
 ### Backend
 - **Laravel 10.x** (PHP Framework)
@@ -35,7 +35,7 @@ The application presents space exploration as a personal journey. Users don't ju
 - HTTP Client with caching
 - Error handling and retry logic
 
-## 📋 Prerequisites
+## Prerequisites
 
 Before installing, ensure you have the following installed:
 
@@ -55,7 +55,7 @@ Before installing, ensure you have the following installed:
 5. **Git** (for version control)
    - Download from: https://git-scm.com/downloads
 
-## 🚀 Installation Instructions
+## Installation Instructions
 
 ### Step 1: Clone the Repository
 ```bash
@@ -153,7 +153,7 @@ The application will be available at: **http://localhost:8000**
 - Terminal 1: `php artisan serve`
 - Terminal 2: `npm run dev`
 
-## 📊 Database Structure
+## Database Structure
 
 ### Users Table
 - `id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `timestamps`
@@ -185,7 +185,7 @@ The application will be available at: **http://localhost:8000**
 - Fallback to cached data when available
 - User-friendly error messages
 
-## ✨ Features Implemented
+## Features Implemented
 
 ### Phase 1: Core Development & CRUD Implementation
 - ✅ Dynamic data fetching from SpaceX API
@@ -205,7 +205,7 @@ The application will be available at: **http://localhost:8000**
 - ✅ Smooth page transitions
 - ✅ Hover effects and visual feedback
 
-## 👥 User Roles & Functionality
+## User Roles & Functionality
 
 ### Guest Users
 - Browse launches (upcoming, past)
@@ -221,7 +221,7 @@ The application will be available at: **http://localhost:8000**
 - Create, edit, and delete comments
 - Manage profile
 
-## 🛣️ Routes
+## Routes
 
 ### Public Routes
 - `GET /` - Homepage
@@ -244,7 +244,7 @@ The application will be available at: **http://localhost:8000**
 - `PATCH /profile` - Update profile
 - `DELETE /profile` - Delete account
 
-## 📁 Project Structure
+## Project Structure
 
 ### Backend (Laravel)
 ```
@@ -277,25 +277,60 @@ routes/
 ### Frontend (React)
 ```
 resources/js/
-  Pages/
-      - Home.jsx (Homepage)
-      - Launches/
-          - Upcoming.jsx
-          - Past.jsx
-          - Show.jsx (Launch details)
-          - Search.jsx
-      - MyJourney.jsx (User favorites)
-      - Auth/ (Authentication pages)
-      - Profile/ (Profile pages)
   Components/
-      - LaunchCard.jsx (Launch card component)
-      - TrackButton.jsx (Track/Untrack button)
+            /-Effects
+                  /- Squares.css
+                   - Squares.jsx
+      - AllLaunches Modal
+      - ApplicationLogo.jsx
+      - AuthModal.jsx
+      - Checkbox.jsx
       - CountdownTimer.jsx (Launch countdown)
+      - DangerButton.jsx
+      - effects.jsx
+      - InputError.jsx
+      - InputLabel.jsx
+      - JourneyModal.jsx
+      - LaunchCard.jsx (Launch card component)
+      - LaunchDetailsPanel.jsx
+      - LaunchTimeline.jsx
+      - Modal.jsx
+      - NavLink.jsx
+      - Preload.jsx
+      - PrimaryButton.jsx
+      - ProfileModal.jsx
+      - ResponsiveNavLink.jsx
+      - SecondaryButton.jsx
+      - SpaceXRockets.jsx
+      - SecondaryButton.jsx
+      - TextInput.jsx
+      - TrackButton.jsx (Track/Untrack button)
+      
   Layouts/
       - AppLayout.jsx (Main layout)
+      - AuthenticatedLayout.jsx
+      - GuestLayout.jsx
+
+   Pages/
+         /Auth (Authentication pages)
+         /Launches (Profile pages)
+             - Upcoming.jsx
+             - Past.jsx
+             - Show.jsx (Launch details)
+             - Search.jsx
+         /Profile
+               /Partials
+                  -DeleteUserForm.jsx
+                  - UpdatePasswordForm.jsx
+                  - UpdateProfileInformationForm.jsx
+             - Edit.jsx
+      - Dashboard.jsx
+      - Home.jsx (Homepage)
+      - MyJourney.jsx (User favorites)
+      - Welcome.jsx 
 ```
 
-## 🏗️ Building for Production
+## Building for Production
 
 1. **Optimize Composer autoloader:**
    ```bash
@@ -325,7 +360,7 @@ resources/js/
    chmod -R 755 storage bootstrap/cache
    ```
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
 ### Issue: "Class not found" errors
 **Solution:** Run `composer dump-autoload`
@@ -348,7 +383,7 @@ resources/js/
 ### Issue: Caching issues
 **Solution:** Run `php artisan cache:clear` and `php artisan config:clear`
 
-## ⚡ Performance Optimization
+## Performance Optimization
 
 1. **API Caching:**
    - Launches are cached for 30-60 minutes
@@ -369,7 +404,7 @@ resources/js/
    - Enable OPcache for PHP
    - Use CDN for static assets
 
-## 🔒 Security Considerations
+## Security Considerations
 
 - CSRF protection enabled
 - SQL injection prevention via Eloquent ORM
@@ -379,7 +414,7 @@ resources/js/
 - Input validation on all forms
 - Rate limiting on API endpoints (via Laravel)
 
-## 🧪 Testing
+## Testing
 
 **Run PHP tests:**
 ```bash
@@ -392,7 +427,7 @@ php artisan test --testsuite=Feature
 php artisan test --testsuite=Unit
 ```
 
-## 🔄 Development Workflow
+## Development Workflow
 
 1. **Create feature branch:**
    ```bash
@@ -412,7 +447,7 @@ php artisan test --testsuite=Unit
 
 4. After review, merge to main branch
 
-## 🤝 Contributing
+## Contributing
 
 1. Follow PSR-12 coding standards for PHP
 2. Use ESLint for JavaScript/React
@@ -420,17 +455,17 @@ php artisan test --testsuite=Unit
 4. Update documentation
 5. Follow commit message conventions
 
-## 📄 License
+## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
-## 📞 Contact & Support
+## Contact & Support
 
 For issues or questions:
 - Create an issue in the repository
 - Contact the development team
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - [SpaceX API](https://api.spacexdata.com) for providing launch data
 - Laravel Framework

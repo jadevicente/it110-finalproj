@@ -12,6 +12,17 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
     const { props } = usePage();
     const status = props.status;
     
+    const getLoginErrorMessage = () => {        //added this to show a generic error message on login failure (added by jyd need further enhancement)
+    if (!isLogin) return null;
+
+        // Laravel puts auth failure under `email` for security
+        if (errors.email) {
+            return "Incorrect email or password. If you don’t have an account yet, please register first.";
+        }
+
+        return null;
+    };
+
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
         email: '',
@@ -213,6 +224,14 @@ export default function AuthModal({ show, onClose, mode = 'login', onSwitchMode,
 
                             {/* Form */}
                             <form onSubmit={submit} className="px-8 py-6">
+
+                                {/* Global login error message (added by jyd enhance pls hehhe)*/}
+                            {getLoginErrorMessage() && (
+                                <div className="mb-4 bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg text-sm">
+                                    {getLoginErrorMessage()}
+                                </div>
+                            )}
+
                                 {isForgotPassword && (
                                     <>
                                         <div className="mb-4 text-sm text-gray-400">
