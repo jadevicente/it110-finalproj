@@ -1,6 +1,6 @@
 # SpaceX Launch Tracker
 
-A dynamic, single-page application (SPA) that presents SpaceX launch data as a compelling narrative-driven experience. Built using Laravel, React, and Inertia.js, this application allows users to track missions, engage with the community through comments, and build their personal space journey.
+A dynamic, single-page application (SPA) that presents SpaceX launch data as a compelling narrative-driven experience. Built using Laravel, React, and Inertia.js, this application allows users to track missions, and build their personal space journey.
 
 ## 🚀 Narrative Theme
 
